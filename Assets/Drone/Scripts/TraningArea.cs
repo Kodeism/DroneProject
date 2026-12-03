@@ -3,13 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Unity.MLAgents;
 using UnityEngine;
+using static UnityEditor.FilePathAttribute;
 using static UnityEngine.GraphicsBuffer;
 
 public class TraningArea : MonoBehaviour
 {
-    [Tooltip("The standard spawn posistion of agent when an episode begins")]
-    public Vector3 agentSpawnPos = new Vector3(0, 50, 0);
-    public bool traningMode = true;
     public DroneAgent agent;
     public EnviormentController enviormentController;
     [SerializeField] public Vector3 Dimensions;
@@ -24,7 +22,6 @@ public class TraningArea : MonoBehaviour
     [SerializeField] private float groundThickness = 0.5f;
     [SerializeField] private ObstacleSpawner oSpawner;
     [SerializeField] private TargetSpawner tSpawner;
-    [SerializeField] public Transform area;
     public Vector3 AreaSize;
     private void OnValidate() => UpdateArea();
     public void UpdateArea()
@@ -63,14 +60,6 @@ public class TraningArea : MonoBehaviour
         }
     }
     //check if the spot is taken
-    public bool IsBlocked(Vector3 worldPos, float radius, List<LayerMask> masks)
-    {
-        return masks.Any(mask => Physics.CheckSphere(worldPos, radius, mask));
-    }
-    public bool IsBlocked(Vector3 worldPos, float radius)
-    {
-        return Physics.CheckSphere(worldPos, radius);
-    }
     public bool TooCloseToDrone(Vector3 objectPos, Vector3 dronePos, Vector3 size, float spawnClearRadius, bool ShowChecks)
     {
         Vector3 distance = objectPos - dronePos;
@@ -81,36 +70,20 @@ public class TraningArea : MonoBehaviour
         float boxRadius = 0.5f * new Vector2(size.x, size.z).magnitude;
         return horizDistance < spawnClearRadius + boxRadius && Mathf.Abs(distance.y) < spawnClearRadius + size.y * 0.5f;
     }
-
-
-    //checks if a spot is free
-    public bool CanSpawn(Vector3 obstacleWorldPos, Vector3 droneWorldPos, Quaternion rotation, Vector3 size, float spawnClearRadius, List<LayerMask> masks, bool ShowChecks)
+    public bool IsBlocked(Vector3 localPos, Vector3 size, Quaternion localRot, LayerMask mask, bool show = false)
     {
-        if (TooCloseToDrone(obstacleWorldPos, droneWorldPos, size, spawnClearRadius, ShowChecks))
-            return false;
-        if (ShowChecks)
-            Debug.DrawLine(droneWorldPos, obstacleWorldPos);
-        //then we go through each active obstacle and check if the gap between it and the new one will be good enough
-        return !masks.Any(mask => Physics.CheckBox(obstacleWorldPos, size * 0.5f, rotation, mask));
+        Vector3 worldPos = transform.TransformPoint(localPos);
+        if (show) Debug.DrawLine(worldPos - size * 0.5f, worldPos + size * 0.5f, Color.red, 1f);
+        return Physics.CheckBox(worldPos, size * 0.5f, transform.rotation * localRot, mask);
     }
-    /// <summary>
-    /// Respawns the agent and target to start a new episode
-    /// </summary>
-    public void ResetArea(Vector3 spawnPos)
+    public void ResetArea(Vector3 dronePos,Transform target)
     {
-        tSpawner.PlaceTarget(spawnPos, this, enviormentController.TargetRange);
-        oSpawner.Randomize(spawnPos, this, enviormentController);
-        //tSpawner.ResetTargets();
-
-        if (enviormentController.BlockPath)
-            oSpawner.PlaceBlocker(agent.transform.localPosition, tSpawner.target.localPosition, agent.DroneRigidBody.velocity,this, enviormentController); //then place a blocker between target and agent
+        tSpawner.PlaceTarget(dronePos,this, enviormentController.targetRange.currentValue, target); // adjust to your TargetSpawner signature
+        oSpawner.Randomize(this, enviormentController);
     }
 
-    public void PlaceTarget()
+    public void PlaceTarget(Vector3 dronePos, Transform target, Vector3 velocity)
     {
-        tSpawner.PlaceTarget(agent.transform.localPosition, this, enviormentController.TargetRange);
-        if(enviormentController.BlockPath)
-            oSpawner.PlaceBlocker(agent.transform.localPosition, tSpawner.target.localPosition, agent.DroneRigidBody.velocity, this, enviormentController); //then place a blocker between target and agent
-        agent.ResetTargetProgress();
+        tSpawner.PlaceTarget(dronePos,this, enviormentController.targetRange.currentValue, target);
     }
 }

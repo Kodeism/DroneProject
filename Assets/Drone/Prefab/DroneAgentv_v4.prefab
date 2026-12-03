@@ -53,7 +53,7 @@ MonoBehaviour:
   m_RaysPerDirection: 1
   m_MaxRayDegrees: 180
   m_SphereCastRadius: 0.3
-  m_RayLength: 15
+  m_RayLength: 30
   m_RayLayerMask:
     serializedVersion: 2
     m_Bits: 4294967226
@@ -199,7 +199,7 @@ MonoBehaviour:
   m_RaysPerDirection: 3
   m_MaxRayDegrees: 45
   m_SphereCastRadius: 0.3
-  m_RayLength: 15
+  m_RayLength: 30
   m_RayLayerMask:
     serializedVersion: 2
     m_Bits: 4294967226
@@ -225,7 +225,7 @@ MonoBehaviour:
   m_RaysPerDirection: 3
   m_MaxRayDegrees: 180
   m_SphereCastRadius: 0.5
-  m_RayLength: 15
+  m_RayLength: 30
   m_RayLayerMask:
     serializedVersion: 2
     m_Bits: 4294967227
@@ -288,7 +288,7 @@ MonoBehaviour:
   m_RaysPerDirection: 8
   m_MaxRayDegrees: 45
   m_SphereCastRadius: 0.3
-  m_RayLength: 15
+  m_RayLength: 30
   m_RayLayerMask:
     serializedVersion: 2
     m_Bits: 4294967195
@@ -314,7 +314,7 @@ MonoBehaviour:
   m_RaysPerDirection: 3
   m_MaxRayDegrees: 180
   m_SphereCastRadius: 0.5
-  m_RayLength: 15
+  m_RayLength: 30
   m_RayLayerMask:
     serializedVersion: 2
     m_Bits: 4294967211
@@ -558,6 +558,7 @@ GameObject:
   - component: {fileID: 3621364193053068180}
   - component: {fileID: 8839553576514838613}
   - component: {fileID: 2610038037403625133}
+  - component: {fileID: 5513934507244217686}
   m_Layer: 6
   m_Name: DroneAgentv_v4
   m_TagString: Untagged
@@ -603,7 +604,7 @@ Rigidbody:
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 2
 --- !u!65 &6947441126413753779
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -613,7 +614,7 @@ BoxCollider:
   m_GameObject: {fileID: 7292035047697628625}
   m_Material: {fileID: 0}
   m_IsTrigger: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 2
   m_Size: {x: 0.205, y: 0.01666667, z: 0.205}
   m_Center: {x: 0, y: 0, z: 0}
@@ -663,27 +664,22 @@ MonoBehaviour:
     maxStep: 0
   hasUpgradedFromAgentParameters: 1
   MaxStep: 2000
-  trainingArea: {fileID: 0}
-  oSpawner: {fileID: 0}
+  traningArea: {fileID: 0}
   target: {fileID: 0}
   enviormentController: {fileID: 0}
-  agentCamera: {fileID: 0}
+  visualizeHits: 1
   spawnPos: {x: 0, y: 50, z: 0}
   maxSpeed: 30
-  maxRotationalSpeed: 3
-  actionChangePenalty: 0.05
   spinPenalty: 0.002
-  progressMilestoneDistance: 1
-  progressMilestoneReward: 0.25
+  progressWeight: 1
   DroneRigidBody: {fileID: 0}
   trainingMode: 1
   groundIsLava: 1
-  placeBlocker: 0
-  batteryCapacity: 100
-  batteryDrainRate: 0
+  CurrentVelocity: 0
+  HighestVelocity: 0
+  reachReward: 1
+  terminalPenalty: 0
   reachRadius: 1
-  targetRange: 10
-  maxDist: 20
   droneController:
     motors:
     - thrustHistory:
@@ -937,8 +933,7 @@ MonoBehaviour:
       maxTiltMultiplier: 1
       throttleRate: 0.5
     maxRate: 3
-  CurrentVelocity: 0
-  HighestVelocity: 0
+    debugRecording: 0
 --- !u!114 &8839553576514838613
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -969,6 +964,19 @@ MonoBehaviour:
   strafeDragCoeff: 0.2
   verticalDragCoeff: 0.25
   maxDragForce: 100
+--- !u!135 &5513934507244217686
+SphereCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7292035047697628625}
+  m_Material: {fileID: 0}
+  m_IsTrigger: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.04
+  m_Center: {x: 0, y: 0.013, z: 0}
 --- !u!1 &7575305505281307628
 GameObject:
   m_ObjectHideFlags: 0
@@ -1138,7 +1146,7 @@ MonoBehaviour:
   m_RaysPerDirection: 1
   m_MaxRayDegrees: 180
   m_SphereCastRadius: 0.3
-  m_RayLength: 15
+  m_RayLength: 30
   m_RayLayerMask:
     serializedVersion: 2
     m_Bits: 4294967226
@@ -1234,7 +1242,7 @@ MonoBehaviour:
   m_RaysPerDirection: 3
   m_MaxRayDegrees: 45
   m_SphereCastRadius: 0.3
-  m_RayLength: 15
+  m_RayLength: 30
   m_RayLayerMask:
     serializedVersion: 2
     m_Bits: 4294967226
@@ -1260,7 +1268,7 @@ MonoBehaviour:
   m_RaysPerDirection: 3
   m_MaxRayDegrees: 180
   m_SphereCastRadius: 0.5
-  m_RayLength: 15
+  m_RayLength: 30
   m_RayLayerMask:
     serializedVersion: 2
     m_Bits: 4294967227
@@ -1470,9 +1478,17 @@ PrefabInstance:
     m_TransformParent: {fileID: 140279347481726661}
     m_Modifications:
     - target: {fileID: 1017842634117602273, guid: 4497b20a77ffff148998b49dcc9f733f, type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1017842634117602273, guid: 4497b20a77ffff148998b49dcc9f733f, type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 
       objectReference: {fileID: 2100000, guid: a65bd85c052eaa042b8337f25346af35, type: 2}
+    - target: {fileID: 3778234572472983477, guid: 4497b20a77ffff148998b49dcc9f733f, type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7015255519118532288, guid: 4497b20a77ffff148998b49dcc9f733f, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.06666667
@@ -1931,6 +1947,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7352407592178719194, guid: be94f6a3ecfcb524c8fc8ab1007c1fa0, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
     - target: {fileID: 7768436713083177576, guid: be94f6a3ecfcb524c8fc8ab1007c1fa0, type: 3}
       propertyPath: m_Name
       value: ControllerUnit

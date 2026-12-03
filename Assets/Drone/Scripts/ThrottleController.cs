@@ -75,9 +75,9 @@ public class ThrottleController
         {
             //if it is direct we jsut return the input
             case ThrottleMode.Direct:
-                float h = HoverThrottle(rb, totalMaxThrust);
-                return input >= 0f ? h + input * (1f - h) : h + input * h;
-                //return input >= 0f ? input : 0f;
+                //float h = HoverThrottle(rb, totalMaxThrust);
+                //return input >= 0f ? h + input * (1f - h) : h + input * h;
+                return input >= 0f ? input : 0f;
 
             case ThrottleMode.Ramp:
                 StoredThrottle = Mathf.Clamp01(StoredThrottle + input * throttleRate * dt); //stored throttle is also between 0 and 1. Deltatime is just the amount of time the input is given in. So we are just timing the term: "input * throttlerate" by the number of seconds that the input was given. And then we clamp it incase it is too big.

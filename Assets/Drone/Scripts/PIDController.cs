@@ -55,6 +55,11 @@ public struct Graphs
         outputHistory.AddKey(t, output);
         if (outputHistory.length > 300)
             outputHistory.RemoveKey(0);
+
+    }
+    public void Clear()
+    {
+        pHistory.keys = iHistory.keys = dHistory.keys = errorHistory.keys = outputHistory.keys = new Keyframe[0];
     }
 }
 
@@ -68,7 +73,7 @@ public class PIDController
     [Tooltip("Expand to view internal PID calculations in real-time.")]
     public DebugData debug;
     public Graphs History;
-
+    [System.NonSerialized] public bool recordHistory;
 
 
 
@@ -118,7 +123,7 @@ public class PIDController
         //alpha is basically a noise filter
         //anything that appears above our filter hz value (meaning in this case more than 80 times a second) is ignored
         //imagine 1 big spike (thrust increasing) and on that spike are a bunch of smaller spikes appearing 80 times every second
-        //that is the noice alpha helps us ignore
+        //those small spikes is the noice alpha helps us ignore
         //the more time passes between calls (deltatime increase) the closer alpha gets to 1... this is important in the line below
         float alpha = deltaTime / (deltaTime + 1f / (2f * Mathf.PI * dFilterHz));
 
@@ -128,6 +133,13 @@ public class PIDController
         //if our simulation lags -> alpha becomes large -> big change between old average and new average because raw-D has likely changed alot in that time from our filtred D
         //if a big change happens -> derivative becomes large -> big change between old and new
         //if theres just a bit of noise and little change -> alpha is small -> diffrence between derivative and filtered is small -> small diffrence between old and new
+        //alpha is basically a weight for how much the new average should change the old average.
+        //(derivative - dFiltered) is the diffrence between the old and new
+        //if old is 22 and new 24 the diference will be 2
+        //that means if we add exactly 2 to our running average then it becomes the new derivative measure completly
+        //so if alpha is 1 and we happen to be on a noise spike with a high dirivative then the new running average might momentarily become a wildy large value
+        //with time it will mellow out and become normal again
+        //but because alpha is set to filter a certain frequency, unless something happens, like lag, it will keep itself low enough to not let the running average be touched too much by the new value.
         dFiltered += alpha * (derivative - dFiltered);
 
 
@@ -152,13 +164,21 @@ public class PIDController
         if (!pushingHigh && !pushingLow)
             //then we clamp it if it goes over our max or min values
             debug.integral = Mathf.Clamp(debug.integral + error * deltaTime, -iMax, iMax);
+        //if it is saturating the output then intergral has no reason to increase as it can't add any more.
+        //this helps prevent windup because in periodes were the thrust of all motors is already saturated
+        //like if the drone was rolling at max speed
+        //during these moments we don't want the intergral to keep piling errors because the moment we relase the controls the intergral will explode with output
+        //wildly overshooting targets and even flipping the drone in some cases.
 
 
         //then we compute the actual output store and clamp it as it returns.
         float output = p + iGain * debug.integral + d + ff;
         debug.correctedValue = output;
-        t += deltaTime;
-        History.AddHistory(p, iGain * debug.integral, d, error, output, t);
+        if (recordHistory)
+        {
+            t += deltaTime;
+            History.AddHistory(p, iGain * debug.integral, d, error, output, t);
+        }
 
         return Mathf.Clamp(output, outputMin, outputMax);
     }
@@ -168,8 +188,8 @@ public class PIDController
     {
         debug.Reset();
         derivativeInitialized = false;
-
         oldTarget = 0f;
         dFiltered = 0f;
+        if (recordHistory) { History.Clear(); t = 0f; }
     }
 }
