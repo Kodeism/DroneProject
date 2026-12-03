@@ -77,19 +77,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 75770f629afe3294bbdf9be310ee34e1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  obstaclePrefab: {fileID: 3862474273514786861, guid: 2c36e130be749d048b841d139027747d, type: 3}
-  environmentController: {fileID: 5797575139015222430}
-  maxObstacles: 8
-  layerMasks:
-  - serializedVersion: 2
-    m_Bits: 64
-  - serializedVersion: 2
-    m_Bits: 8
-  - serializedVersion: 2
-    m_Bits: 128
-  showChecks: 0
-  minBlockerClearance: 5
-  targetMargin: 2.5
+  pillarPrefab: {fileID: 2344231375146756365, guid: 2c36e130be749d048b841d139027747d, type: 3}
+  wallPrefab: {fileID: 3374971963611222945, guid: 284b6189f96bece4ca06cfb362506f79, type: 3}
+  holedWallPrefab: {fileID: 653855182691286912, guid: 27160c2deff08d743a81682fac7a207b, type: 3}
+  layerMask:
+    serializedVersion: 2
+    m_Bits: 200
+  maxAttempts: 20
+  showChecks: 1
 --- !u!114 &5797575139015222430
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -102,17 +97,279 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7379128124eed644a9016ea5d3a220bf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  DifficultyLevel: 0
-  TargetRange: 5
-  Randomness: 0
-  SpawnTilt: 0
-  NumberOfObstacles: 0
-  BlockPath: 0
-  ObstacleRotation: 15
-  ObstacleHight: 12
-  ObstacleWidth: 3
-  SpinPenalty: 3
-  ActionChangePenalty: 3
+  manuallySetDifficultyLevel: 0
+  currentDifficulty: 0
+  levelsOfDifficulty: 0
+  targetRange:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  randomness:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  spawnTilt:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  numberOfObstacles:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  numberOfWalls:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  numberOfPillars:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  numberOfHoledWalls:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  obstacleRotation:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  obstacleHight:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  obstacleWidth:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  spinPenalty:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  actionChangePenalty:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  maxPillarSize:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  maxWallSize:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  maxThickness:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  clearRangeObstacles:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  progressWeight:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
+  impactPenalty:
+    curve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    currentValue: 0
+    exponent: 0
+    start:
+      difficulty: 0
+      value: 0
+    end:
+      difficulty: 0
+      value: 0
 --- !u!114 &2315764828723202691
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -126,8 +383,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   clearRadius: 1
-  layerMasks: []
-  showChecks: 0
+  layerMask:
+    serializedVersion: 2
+    m_Bits: 72
+  showChecks: 1
 --- !u!1 &8507107846122051081
 GameObject:
   m_ObjectHideFlags: 0
@@ -398,6 +657,30 @@ PrefabInstance:
   m_Modification:
     m_TransformParent: {fileID: 1222445850954143719}
     m_Modifications:
+    - target: {fileID: 157169037448349515, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
+      propertyPath: m_Material
+      value: 
+      objectReference: {fileID: 13400000, guid: 44420fed1dad9b449b5419dc68affcda, type: 2}
+    - target: {fileID: 888779614313269550, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
+      propertyPath: m_Material
+      value: 
+      objectReference: {fileID: 13400000, guid: 44420fed1dad9b449b5419dc68affcda, type: 2}
+    - target: {fileID: 1486845184538132337, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
+      propertyPath: m_Material
+      value: 
+      objectReference: {fileID: 13400000, guid: 44420fed1dad9b449b5419dc68affcda, type: 2}
+    - target: {fileID: 2610038037403625133, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
+      propertyPath: strafeDragCoeff
+      value: 0.15
+      objectReference: {fileID: 0}
+    - target: {fileID: 2610038037403625133, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
+      propertyPath: verticalDragCoeff
+      value: 0.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2795954682039628174, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
+      propertyPath: m_Material
+      value: 
+      objectReference: {fileID: 13400000, guid: 44420fed1dad9b449b5419dc68affcda, type: 2}
     - target: {fileID: 3621364193053068180, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
       propertyPath: target
       value: 
@@ -405,6 +688,10 @@ PrefabInstance:
     - target: {fileID: 3621364193053068180, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
       propertyPath: MaxStep
       value: 3000
+      objectReference: {fileID: 0}
+    - target: {fileID: 3621364193053068180, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
+      propertyPath: maxSpeed
+      value: 100
       objectReference: {fileID: 0}
     - target: {fileID: 3621364193053068180, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
       propertyPath: oSpawner
@@ -430,6 +717,10 @@ PrefabInstance:
       propertyPath: DroneRigidBody
       value: 
       objectReference: {fileID: 1057749208819484922}
+    - target: {fileID: 3621364193053068180, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
+      propertyPath: maxContactTime
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 3621364193053068180, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
       propertyPath: enviormentController
       value: 
@@ -526,9 +817,13 @@ PrefabInstance:
       propertyPath: droneController.motors.Array.data[3].torqueCoefficient
       value: 0.2
       objectReference: {fileID: 0}
+    - target: {fileID: 4048505010283388253, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.01666667
+      objectReference: {fileID: 0}
     - target: {fileID: 5022704806562411861, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
       propertyPath: m_BrainParameters.VectorObservationSize
-      value: 18
+      value: 23
       objectReference: {fileID: 0}
     - target: {fileID: 5351048413122222850, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
       propertyPath: m_Mass
@@ -582,6 +877,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6947441126413753779, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
+      propertyPath: m_Material
+      value: 
+      objectReference: {fileID: 13400000, guid: 44420fed1dad9b449b5419dc68affcda, type: 2}
     - target: {fileID: 7292035047697628625, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
       propertyPath: m_Name
       value: DroneAgentv_v4
@@ -590,7 +889,11 @@ PrefabInstance:
       propertyPath: DecisionPeriod
       value: 5
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 888779614313269550, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
+    - {fileID: 157169037448349515, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
+    - {fileID: 2795954682039628174, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
+    - {fileID: 1486845184538132337, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
   m_SourcePrefab: {fileID: 100100000, guid: 77263a954ed828c46a852c9a70f54b35, type: 3}
 --- !u!54 &1057749208819484922 stripped
 Rigidbody:

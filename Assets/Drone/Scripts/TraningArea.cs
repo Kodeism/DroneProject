@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Unity.MLAgents;
 using UnityEngine;
+using static UnityEditor.FilePathAttribute;
 using static UnityEngine.GraphicsBuffer;
 
 public class TraningArea : MonoBehaviour
@@ -59,17 +60,6 @@ public class TraningArea : MonoBehaviour
         }
     }
     //check if the spot is taken
-    public bool IsBlocked(Vector3 localPos, float radius, List<LayerMask> masks, bool ShowChecks = false)
-    {
-        Vector3 worldPos = transform.TransformPoint(localPos);
-        if (ShowChecks)
-            Debug.DrawLine(worldPos, worldPos + Vector3.up * radius);
-        return masks.Any(mask => Physics.CheckSphere(worldPos, radius, mask));
-    }
-    public bool IsBlocked(Vector3 worldPos, float radius)
-    {
-        return Physics.CheckSphere(worldPos, radius);
-    }
     public bool TooCloseToDrone(Vector3 objectPos, Vector3 dronePos, Vector3 size, float spawnClearRadius, bool ShowChecks)
     {
         Vector3 distance = objectPos - dronePos;
@@ -80,31 +70,20 @@ public class TraningArea : MonoBehaviour
         float boxRadius = 0.5f * new Vector2(size.x, size.z).magnitude;
         return horizDistance < spawnClearRadius + boxRadius && Mathf.Abs(distance.y) < spawnClearRadius + size.y * 0.5f;
     }
-
-
-    //checks if a spot is free
-    public bool CanSpawn(Vector3 obstacleLocalPos, Vector3 droneLocalPos, Quaternion rotation, Vector3 size, float spawnClearRadius, List<LayerMask> masks, bool ShowChecks)
+    public bool IsBlocked(Vector3 localPos, Vector3 size, Quaternion localRot, LayerMask mask, bool show = false)
     {
-        Vector3 obstacleWorldPos = transform.TransformPoint(obstacleLocalPos);
-        Vector3 droneWorldPos = transform.TransformPoint(droneLocalPos);
-        if (TooCloseToDrone(obstacleWorldPos, droneWorldPos, size, spawnClearRadius, ShowChecks))
-            return false;
-        if (ShowChecks)
-            Debug.DrawLine(droneWorldPos, obstacleWorldPos);
-        //then we go through each active obstacle and check if the gap between it and the new one will be good enough
-        return !masks.Any(mask => Physics.CheckBox(obstacleWorldPos, size * 0.5f, rotation, mask));
+        Vector3 worldPos = transform.TransformPoint(localPos);
+        if (show) Debug.DrawLine(worldPos - size * 0.5f, worldPos + size * 0.5f, Color.red, 1f);
+        return Physics.CheckBox(worldPos, size * 0.5f, transform.rotation * localRot, mask);
     }
-    /// <summary>
-    /// Respawns the agent and target to start a new episode
-    /// </summary>
-    public void ResetArea(Vector3 spawnPos, Transform target, Vector3 velocity)
+    public void ResetArea(Vector3 dronePos,Transform target)
     {
-        tSpawner.PlaceTarget(spawnPos, this, enviormentController.TargetRange, target);
-        oSpawner.Randomize(spawnPos, this, enviormentController);
+        tSpawner.PlaceTarget(dronePos,this, enviormentController.targetRange.currentValue, target); // adjust to your TargetSpawner signature
+        oSpawner.Randomize(this, enviormentController);
     }
 
-    public void PlaceTarget(Vector3 spawnPos, Transform target, Vector3 velocity)
+    public void PlaceTarget(Vector3 dronePos, Transform target, Vector3 velocity)
     {
-        tSpawner.PlaceTarget(spawnPos, this, enviormentController.TargetRange, target);
+        tSpawner.PlaceTarget(dronePos,this, enviormentController.targetRange.currentValue, target);
     }
 }

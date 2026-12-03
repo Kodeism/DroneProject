@@ -23,7 +23,7 @@ public class DroneMotor
     public float maxThrust = 15;
     [Tooltip("The spindirection of the motor 1 for clockwise -1 for counter-clockwise")]
     public float spinDirection;
-  
+
 
     [Header(" ")]
     [Header("Settings")]
@@ -34,7 +34,7 @@ public class DroneMotor
     [Tooltip("The exponent which dictates the blend-ratio between linear and quadradic thrust from a given command where 0 means 100% linear, 0% quadradic. 0.2 means 20% quadradic 80% linear. 1 means 100% quadradic and 0% linear")]
     [Range(0f, 0.95f)] public float thrustExpo = 0.7f;
 
-
+    [System.NonSerialized] public bool recordHistory;
     //enviorment variables
     private Vector3 LastForce;
     float t;
@@ -56,7 +56,7 @@ public class DroneMotor
         //this is the expo function it can be spperated into 2 parts
         //linear part: (1f - exponent) * command => if the exponent increases the linear influence decreases
         //quadratic part: exponent * command*command => if the exponent increases the quadratic influence increases
-        return exponent * command*command + (1f - exponent) * command;
+        return exponent * command * command + (1f - exponent) * command;
     }
     /// <summary>
     /// Inverse of the thrust curve used for assigning commands from a thrust given by the flightmixer 
@@ -67,7 +67,8 @@ public class DroneMotor
     static float InverseThrustCurve(float thrust, float exponent)
     {
         //if the exponent is small enough the quadratic influence is so small it doesn't matter
-        if (exponent < 1e-4f) return thrust;
+        if (exponent < 1e-4f) 
+            return thrust;
         //the rest is just the quadratic formular
         float b = 1f - exponent;
         return (-b + Mathf.Sqrt(b * b + 4f * exponent * thrust)) / (2f * exponent);
@@ -91,12 +92,14 @@ public class DroneMotor
         currentCommand += a * (targetCommand - currentCommand);
         //use the thrust curve to get the thrust based on the smoothed command and multiply it by maxthrust to get actual thrust output
         currentThrust = ThrustCurve(currentCommand, thrustExpo) * maxThrust;
-        
-        //then we update our history for the inspector
-        t += Time.fixedDeltaTime;
-        thrustHistory.AddKey(t, currentThrust);
-        if (thrustHistory.length > 300) 
-            thrustHistory.RemoveKey(0); //if the length goes beyond 300 we just delete the first value
+        if (recordHistory)
+        {
+            //then we update our history for the inspector
+            t += Time.fixedDeltaTime;
+            thrustHistory.AddKey(t, currentThrust);
+            if (thrustHistory.length > 300)
+                thrustHistory.RemoveKey(0); //if the length goes beyond 300 we just delete the first value
+        }
 
         //then we make a force vector and store it
         Vector3 force = motorTransform.up * currentThrust;
@@ -116,6 +119,10 @@ public class DroneMotor
         targetCommand = 0f;
         currentCommand = 0f;
         targetThrust = 0f;
+        if (recordHistory) 
+        { 
+            thrustHistory.keys = new Keyframe[0]; t = 0f; 
+        }
     }
 
     /// <summary>
@@ -124,8 +131,7 @@ public class DroneMotor
     /// <param name="newThrust">thrust computed by the flight mixer</param>
     public void SetThrust(float newThrust)
     {
-        float fraction = maxThrust > 0f ? Mathf.Clamp01(newThrust / maxThrust) : 0f;
-        targetCommand = InverseThrustCurve(fraction, thrustExpo);
+        targetCommand = InverseThrustCurve(Mathf.Clamp01(newThrust), thrustExpo);
         targetThrust = newThrust;
     }
     public void DrawThrustDebug()
@@ -133,13 +139,7 @@ public class DroneMotor
         if (motorTransform == null || maxThrust <= 0f)
             return;
 
-        Debug.DrawRay(
-            motorTransform.position,
-            motorTransform.up * (currentThrust / maxThrust),
-            Color.red,
-            0f,
-            false
-        );
+        Debug.DrawRay(motorTransform.position, motorTransform.up * (currentThrust / maxThrust), Color.red, 0f, false);
     }
 }
 

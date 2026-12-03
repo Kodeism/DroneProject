@@ -7,7 +7,7 @@ using static UnityEngine.GraphicsBuffer;
 public class TargetSpawner : MonoBehaviour
 {
     public float clearRadius = 1f;
-    [SerializeField] public List<LayerMask> layerMasks = new List<LayerMask>();
+    [SerializeField] public LayerMask layerMask;
     public bool showChecks = false;
     /// <summary>
     /// Tries to place the target and blockers near the agent.
@@ -17,7 +17,7 @@ public class TargetSpawner : MonoBehaviour
         //Debug.Log("target being placed " + GetCumulativeReward() + "(time scale: " + Time.timeScale + ")");
         //tries to place the target 
         const int maxAttempts = 100;
-
+        Vector3 a = traningArea.AreaSize / 2;
         for (int i = 0; i < maxAttempts; i++)
         {
             //How far within the given target range the target wil be placed from the agent.
@@ -26,10 +26,10 @@ public class TargetSpawner : MonoBehaviour
             //create the candidate position and check with the obstacle spawner if it is blocked.
             Vector3 candidate = droneLocalPos + o;
             //check if it is winthin the bounds of the enviorment
-            if (!(candidate.x < 95 && candidate.x > -95) || !(candidate.z < 95 && candidate.z > -95) || !(candidate.y < 188 && candidate.y > 2))
+            if (!(candidate.x < a.x-5 && candidate.x > -a.x+5) || !(candidate.z < a.z-5 && candidate.z > -a.z+5) || !(candidate.y < traningArea.AreaSize.y-5 && candidate.y > 0+5))
                 continue;
 
-            if (!traningArea.IsBlocked(candidate, target.localScale.x * 0.5f + clearRadius, layerMasks, showChecks))
+            if (!traningArea.IsBlocked(candidate, target.localScale, target.localRotation, layerMask, showChecks))
             {
                 target.transform.localPosition = candidate;
                 break;

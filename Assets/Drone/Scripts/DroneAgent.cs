@@ -4,16 +4,32 @@ using Unity.Barracuda;
 using Unity.MLAgents;
 using Unity.MLAgents.Actuators;
 using Unity.MLAgents.Sensors;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 
 /// <summary>
-/// A drone machine learning agent that will be trained to fly, compete, dodge, and perform other tasks. 
-/// This class will be used to control the drone's behavior and decision-making process during training and inference.
+/// Counts collisions per episode for TensorBoard.
+/// </summary>
+public struct CollisionStats
+{
+    public int Boundary;
+    public int Ground;
+    public int Obstacle;
+    public int Lethal;
+
+    public void Reset() => Boundary = Ground = Obstacle = Lethal = 0;
+}
+
+/// <summary>
+/// A drone agent that learns to fly to targets while avoiding obstacles.
+/// The DroneController handles stabilization, so the policy only decides where to go.
 /// </summary>
 public class DroneAgent : Agent
 {
+    enum Hazard { None, Boundary, Obstacle, Ground }
+
     [Header("Enviorment settings")]
     [Tooltip("The local area the drone is training in")]
     [SerializeField] private TraningArea traningArea;
@@ -21,6 +37,7 @@ public class DroneAgent : Agent
     [SerializeField] private Transform target;
     [Tooltip("The Enviorment Controller for curriculums")]
     [SerializeField] private EnviormentController enviormentController;
+    public bool visualizeHits = true;
 
 
 
@@ -32,14 +49,21 @@ public class DroneAgent : Agent
     public float maxSpeed = 10f;
     [Tooltip("Agent pelanty recived for spinning too much")]
     public float spinPenalty = 0.002f;
-    [SerializeField] private float progressMilestoneDistance = 1f;
-    [SerializeField] private float progressMilestoneReward = 0.25f;
+    [SerializeField] private float progressWeight = 1f;
     [Tooltip("Rigidbody of the agent")]
     public Rigidbody DroneRigidBody;
     [Tooltip("Whether this is training mode or gameplay mode")]
     public bool trainingMode;
     [Tooltip("Whether the drone can land on the ground or not")]
     public bool groundIsLava;
+    [Tooltip("Drone's Current Velocity")]
+    public float CurrentVelocity;
+    [Tooltip("Drone's highest velocity")]
+    public float HighestVelocity;
+    [Tooltip("Reward for reaching the target")]
+    public float reachReward = 1;
+    [Tooltip("Penalty for terminating episode early")]
+    public float terminalPenalty;
 
 
 
@@ -58,14 +82,56 @@ public class DroneAgent : Agent
 
 
 
+    #region Script vars
+    [Tooltip("The previous distance between the agent and the target. Used for calculating progress reward")]
+    float prevDist;
+    [Tooltip("The distance between the drone and a newly placed taget. Used to normalize the progress reward")]
+    float startDist;
+    // True while touching a hazard (the short window bridges physics steps with no callback)
+    bool InContact => Time.fixedTime - lastContactTime < 0.05f;
 
-    //Script variables
-    [Tooltip("The previous distance between the agent and the target")]
-    private float prevDist;
-    [Tooltip("Whether to skip the next action (sometimes needed for syncing physics when resetting)")]
-    private bool skipNextAction = false;
 
-    //Action variables
+    [Tooltip("The max amount of time the drone can be in contact with another collider. Used to end the episode if the agent gets stuck")]
+    private float maxContactTime = 50f;
+    [Tooltip("Last time the contact time was measured. Used to compute if the agent is stuck or just glanced a hit on an obstacle or wall")]
+    float lastContactTime;
+    [Tooltip("Length of time the agent has been in contact with another collider for. If it reaches max contact time we end the episode.")]
+    float contactTime;
+    [Tooltip("Contact point between agent and other collider. Used to let the agent know the direction of contact")]
+    Vector3 contactNormalWorld;
+    [Tooltip("Agent's decisionPeriod. Used for computing contact time.")]
+    float decisionPeriod;
+
+
+    [Tooltip("Penalty scalar for impacts")]
+    private float impactPenalty = 0.1f;
+    [Tooltip("The speed of the agent in a collision between it and another collider. Used to compute the impact penalty")]
+    private float impactSpeed = 0;
+    [Tooltip("The speed at which the drone would start reciving damage from the impact.")]
+    private float minDamageSpeed = 9f;
+    [Tooltip("The speed at which the drone would become inoperable or destroyed from the impact")]
+    private float lethalSpeed = 80f;
+    
+    
+  
+
+    [Tooltip("Whether the drone is currently flipped on the ground. If it is flipped we end the episode")]
+    private bool flippedOnGround = false;
+
+
+    [Tooltip("Tensorboard stats recorder instance")]
+    StatsRecorder statsRecorder;
+    [Tooltip("Data for the tensorboard. Mainly collisions")]
+    CollisionStats collisionStats;
+
+
+
+
+    static readonly int ColorId = Shader.PropertyToID("_BaseColor");
+    static MaterialPropertyBlock mpb;
+
+
+    //action variables for agent observation.
     [Tooltip("The agents pitch input")]
     private float pitchInput;
     [Tooltip("The agents roll input")]
@@ -77,177 +143,164 @@ public class DroneAgent : Agent
 
 
 
+    #endregion
 
 
-    public float CurrentVelocity;
-    public float HighestVelocity;
-
-    private Vector3 previousVelocity;
-
-    private float bestDistance;
 
 
-    [ContextMenu("Reset Drone Agent")]
-    public void ResetOption()
-    {
-        EndEpisode();
-    }
-    #region Initializing and Updating
 
 
+
+
+
+
+
+
+
+
+
+
+    #region Initialization
     /// <summary>
     /// Initializes the agent.
     /// </summary>
     public override void Initialize()
     {
-        //here we simply get the rigidbody the traning area and respawn the entity.
+        if (TryGetComponent(out DecisionRequester requester))
+            decisionPeriod = requester.DecisionPeriod;
+
         DroneRigidBody = GetComponent<Rigidbody>();
         traningArea = GetComponentInParent<TraningArea>();
         enviormentController = GetComponentInParent<EnviormentController>();
+        statsRecorder = Academy.Instance.StatsRecorder;
+
         enviormentController.UpdateDifficultyLevel();
-        traningArea.ResetArea(spawnPos, target, DroneRigidBody.velocity);
-        //if not in training mode, no max step, play forever
+        ApplyCurriculum();
+        traningArea.ResetArea(spawnPos, target);
+
         if (!trainingMode)
-        {
             MaxStep = 0;
-        }
+
+        collisionStats = new();
+        collisionStats.Reset();
     }
-
-
-    /// <summary>
-    /// Called every frame 
-    /// </summary>
-    private void Update()
-    {
-        
-    }
-
 
     /// <summary>
     /// called every .02 seconds (50 times a second) to update physics and move the agent
     /// </summary>
-    private void FixedUpdate()
+    void FixedUpdate()
     {
         if (DroneRigidBody == null || droneController == null || traningArea == null)
             return;
 
 
-        //apply the actions to the drone controller
         droneController.ApplyInputs(DroneRigidBody, pitchInput, rollInput, yawInput, throttleInput);
 
         CurrentVelocity = DroneRigidBody.velocity.magnitude;
         HighestVelocity = Mathf.Max(HighestVelocity, CurrentVelocity);
 
-        previousVelocity = DroneRigidBody.velocity;
-
     }
 
 
+    void LateUpdate()
+    {
+#if UNITY_EDITOR
+        if (DroneRigidBody == null || droneController == null)
+            return;
+
+        droneController.DrawThrustDebug();
+        //draw a line so i can see it observing the target in unity
+        if (target != null)
+            Debug.DrawLine(transform.position, target.position, Color.green);
+#endif
+    }
     #endregion
 
 
-    #region Triggers and Events
-
-
-    /// <summary>
-    /// Called when the agent's collider enters a trigger collider
-    /// </summary>
-    /// <param name="other">The trigger collider</param>
-    private void OnTriggerEnter(Collider other)
-    {
-
-    }
 
 
 
-    /// <summary>
-    /// Called when the agent's collider stays in an entered trigger collider
-    /// </summary>
-    /// <param name="other">The trigger collider</param>
-    private void OnTriggerStay(Collider other)
-    {
-
-    }
 
 
-    /// <summary>
-    /// Called when the agent collides with another object collider
-    /// </summary>
-    /// <param name="collision">The other object the agent colided with</param>
-    private void OnCollisionEnter(Collision collision)
-    {
-        //If we are in traning mode we check the tag of the collider.
-        //The punishment is based on what the agent collided with.
-        if (trainingMode)
-        {
-            if (collision.collider.CompareTag("boundary"))
-            {
-                //collided with the boundary of the area, give a negative reward
-                AddReward(-2f);
-                EndEpisode();
-            }
-            else if (groundIsLava && collision.collider.CompareTag("ground"))
-            {
-                //crashed
-                AddReward(-2f);
-                EndEpisode();
-            }
-            else if (collision.collider.CompareTag("obstacle"))
-            {
-                //bumped into obstacle
-                AddReward(-2f);
-                EndEpisode();
-            }
-        }
-    }
 
 
-    #endregion
 
 
-    #region Episode and Reset logic
 
 
+
+
+
+
+
+
+
+
+
+    #region Episode logic
     /// <summary>
     /// Reset the enviorment and agent when a new episode begins
     /// </summary>
     public override void OnEpisodeBegin()
     {
+        ReportStats();
+        collisionStats.Reset();
+        ResetContactState();
+
         enviormentController.UpdateDifficultyLevel();
+        ApplyCurriculum();
+
         RespawnAgent();
-        traningArea.ResetArea(spawnPos, target, DroneRigidBody.velocity);
+        Physics.SyncTransforms();
+        traningArea.ResetArea(spawnPos, target);
+        Physics.SyncTransforms();
         ResetTargetProgress();
-        //droneController.RandomizeMotors(0.5f, 0.9f, 0.02f, 0.05f);
     }
+
+
     /// <summary>
-    /// Respawns the agent and target to start a new episode
+    /// Respawns the agent to start a new episode
     /// </summary>
     public void RespawnAgent()
     {
-        //if the current value is high enough the yaml file will increase the random spawn tilt, otherwise it spawns at a -15 to 15 degree angle
-        float tilt = enviormentController.SpawnTilt;
-        ResetEntity(spawnPos, tilt); //reset the agent so it has no velocity, a new controller, and no input
-        Physics.SyncTransforms();
-    }
+        float maxTilt = enviormentController.spawnTilt.currentValue;
 
-    /// <summary>
-    /// Resets the agent's velocity, controller, and inputs
-    /// </summary>
-    public void ResetEntity(Vector3 spawnPos, float maxTilt)
-    {
         pitchInput = rollInput = yawInput = throttleInput = 0f;
-        //Put the agent at its spawn point
         transform.localPosition = spawnPos;
-        DroneRigidBody.rotation = Quaternion.Euler(Random.Range(-maxTilt, maxTilt), Random.Range(0f, 360f), Random.Range(-maxTilt, maxTilt));
+        DroneRigidBody.rotation = Quaternion.Euler(
+            Random.Range(-maxTilt, maxTilt),
+            Random.Range(0f, 360f),
+            Random.Range(-maxTilt, maxTilt));
         DroneRigidBody.velocity = Vector3.zero;
         DroneRigidBody.angularVelocity = Vector3.zero;
         droneController.ResetController(DroneRigidBody);
     }
 
+
+
+    void ApplyCurriculum()
+    {
+        progressWeight = enviormentController.progressWeight.currentValue;
+        impactPenalty = enviormentController.impactPenalty.currentValue;
+    }
+
     public void ResetTargetProgress()
     {
-        bestDistance = Vector3.Distance(DroneRigidBody.position, target.transform.position);
-        prevDist = bestDistance;
+        startDist = Vector3.Distance(DroneRigidBody.position, target.position);
+        prevDist = Mathf.Max(startDist, reachRadius);
+    }
+    void ResetContactState()
+    {
+        lastContactTime = -10f;
+        contactTime = 0f;
+        impactSpeed = 0f;
+        flippedOnGround = false;
+    }
+    void ReportStats()
+    {
+        statsRecorder.Add("Boundary Collision", collisionStats.Boundary);
+        statsRecorder.Add("Ground Collision", collisionStats.Ground);
+        statsRecorder.Add("Obstacle Collision", collisionStats.Obstacle);
     }
 
 
@@ -255,161 +308,259 @@ public class DroneAgent : Agent
     #endregion
 
 
-    #region Agent Cycle and Controls
 
 
+
+
+
+
+
+
+
+
+
+
+
+    #region Collisions
+
+    void OnCollisionEnter(Collision c)
+    {
+        RegisterContact(c, true);
+    }
+    void OnCollisionStay(Collision c)
+    {
+        RegisterContact(c, false);
+    }
+
+    Hazard Classify(Collider col)
+    {
+        if (col.CompareTag("boundary")) 
+            return Hazard.Boundary;
+        if (col.CompareTag("obstacle")) 
+            return Hazard.Obstacle;
+        if (groundIsLava && col.CompareTag("ground")) 
+            return Hazard.Ground;
+        return Hazard.None;
+    }
+
+    void RegisterContact(Collision c, bool isEnter)
+    {
+        Hazard hazard = Classify(c.collider);
+        if (hazard == Hazard.None)
+            return;
+
+        ContactPoint contact = c.GetContact(0);
+
+        lastContactTime = Time.fixedTime;
+        contactNormalWorld = contact.normal;
+
+        if (!trainingMode)
+            return;
+
+        //flipped on the ground is unrecoverable
+        if (hazard == Hazard.Ground && transform.up.y < 0f)
+            flippedOnGround = true;
+
+        if (!isEnter)
+            return;
+
+        switch (hazard)
+        {
+            case Hazard.Boundary: 
+                collisionStats.Boundary++; 
+                break;
+            case Hazard.Obstacle: 
+                collisionStats.Obstacle++; 
+                break;
+            case Hazard.Ground: 
+                collisionStats.Ground++; 
+                break;
+        }
+
+        float speed = Mathf.Abs(Vector3.Dot(c.relativeVelocity, contact.normal));
+        if (speed >= minDamageSpeed)
+        {
+            impactSpeed = Mathf.Max(impactSpeed, speed);
+            if (impactSpeed >= lethalSpeed)
+                collisionStats.Lethal++;
+        }
+
+        #if UNITY_EDITOR
+        if (visualizeHits)
+            FlashHit(c.collider, Color.red);
+        #endif
+    }
+
+    void FlashHit(Collider col, Color color)
+    {
+        if (!col.TryGetComponent(out Renderer r))
+            return;
+
+        mpb ??= new MaterialPropertyBlock();
+        r.GetPropertyBlock(mpb);
+        mpb.SetColor(ColorId, color);
+        r.SetPropertyBlock(mpb);
+        StartCoroutine(ClearFlash(r, 0.3f));
+    }
+
+    IEnumerator ClearFlash(Renderer r, float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        if (r != null)
+            r.SetPropertyBlock(null);
+    }
+
+    #endregion
+
+
+
+
+
+
+
+
+
+
+    #region Actions and rewards
     /// <summary>
-    /// Called when the agent receives an action to take (from either the neural network or heuristic)
-    /// 
-    /// index 0: yawInput
-    /// index 1: rollInput
-    /// index 2: pitchInput
-    /// index 3: throttleInput
+    /// index 0: yaw, 1: roll, 2: pitch, 3: throttle
     /// </summary>
-    /// <param name="actions">actions to take</param>
     public override void OnActionReceived(ActionBuffers actions)
     {
-        //if the enviorment has reset we skip the action to sync
-        if (skipNextAction) { skipNextAction = false; return; }
-        //Vector4 prev = new Vector4(yawInput, rollInput, pitchInput, throttleInput);
-        //Store the new inputs
-        yawInput = actions.ContinuousActions[0];
-        rollInput = actions.ContinuousActions[1];
-        pitchInput = actions.ContinuousActions[2];
-        throttleInput = actions.ContinuousActions[3];
-        //Vector4 now = new Vector4(yawInput, rollInput, pitchInput, throttleInput);
-        //Debug.Log($"Pitch action: {pitchInput} ||  Yaw action:  {yawInput}  ||  Roll action:  {rollInput}  ||  Throttle action:  {throttleInput}");
+        var a = actions.ContinuousActions;
+        yawInput = a[0];
+        rollInput = a[1];
+        pitchInput = a[2];
+        throttleInput = a[3];
 
-        //if it isnt traning mode we don't add reward
-        if (!trainingMode) return;
-        //float actionChange = Vector4.Distance(now, prev);
-        //Punish it for action change to reward smoothness
-        //AddReward(-actionChangePenalty * actionChange);
+        // No rewards or episode rules outside training
+        if (!trainingMode)
+            return;
 
-        ////Punish it for yawing too much to reward stability
-        //AddReward(-0.02f * Mathf.Abs(yawInput));
+        float dist = Vector3.Distance(DroneRigidBody.position, target.position);
+        RewardProgress(dist);
 
-        //reward the agent for getting closer to the target.
-        //we reward it for getting closer to the target
-        //we punish it for getting further away from the target
-        //but we have to make sure that when the target is placed after being reached that it doesn't get punished for being further away from the new target than it was from the old one.
-        float dist = Vector3.Distance(DroneRigidBody.position, target.transform.position);
-        RewardProgressToTarget(dist);
-
-        //Punish it for spinning too much
-        float normalizedSpin = DroneRigidBody.angularVelocity.magnitude / DroneRigidBody.maxAngularVelocity;
-        AddReward(-spinPenalty * normalizedSpin);
-        //if(-spinPenalty * normalizedSpin > 0)
-        //    Debug.Log($"Spin penalty: {-spinPenalty * normalizedSpin} ||  Normalized Spin: {normalizedSpin} ||  Angular Velocity: {DroneRigidBody.angularVelocity.magnitude} ||  Max Angular Velocity: {DroneRigidBody.maxAngularVelocity}");
-
-        //If it has come within the target radius we reward it nicely, move the target, and move the obstacles
         if (dist < reachRadius)
         {
-            AddReward(5f);
-            traningArea.PlaceTarget(spawnPos, target, DroneRigidBody.velocity);
+            AddReward(reachReward);
+            traningArea.PlaceTarget(transform.localPosition, target, DroneRigidBody.velocity);
             ResetTargetProgress();
-            //Debug.Log($"Rewarded for reaching target. Distance: {dist}. Reward: {5f}");
         }
 
-        //If it is at a 90 dergree angle or more while close to the gound it is flipping to a unrecoverable position so we punish it and end the episode.
-        if (DroneRigidBody.transform.up.y < 0f && DroneRigidBody.position.y < 2f)
+        bool lethal = ApplyImpactPenalty();
+        bool stuck = UpdateContactTimer();
+
+        if (lethal || stuck || flippedOnGround)
         {
-            AddReward(-2f);
+            AddReward(-terminalPenalty);
             EndEpisode();
         }
-        //Pelanty for taking too long to reach the target. This is a time penalty to encourage the agent to reach the target quickly.
-        //AddReward(-0.001f);
     }
-    //reached => place target => prev dist > currentdist => punish for getting further away from the new target than it was from the old one
-    private void RewardProgressToTarget(float distance)
+
+    /// <summary>
+    /// Progress reward normalized by the trip length, so reaching a target always pays progressWeight in total.
+    /// </summary>
+    void RewardProgress(float distance)
     {
-        //positive when closer, negative when farther.
-        float distanceChange = prevDist - distance;
-        AddReward(distanceChange * 0.05f);
+        float eff = Mathf.Max(distance, reachRadius);
+        float span = Mathf.Max(startDist - reachRadius, 0.01f);
 
-        //reward only meaningful new closest approaches.
-        if (distance < bestDistance - progressMilestoneDistance)
-        {
-            AddReward(progressMilestoneReward);
-            bestDistance = distance;
-            //Debug.Log($"Rewarded for progress to target. New best distance: {bestDistance}. Reward: {progressMilestoneReward}");
-        }
-        prevDist = distance;
-
+        AddReward(progressWeight * (prevDist - eff) / span);
+        prevDist = eff;
     }
-
 
 
     /// <summary>
-    /// Collect vector observations from the environment for the agent to learn from
-    /// We are trying to do sim-to-real so we only add observations that an IMU might have
-    /// We normalize the values because that helps the agent learn faster and more effectively.
+    /// Applies damage for the strongest hit since the last decision.
+    /// Returns true if the hit was lethal.
     /// </summary>
-    /// <param name="sensor">The vector sensor</param>
+    bool ApplyImpactPenalty()
+    {
+        if (impactSpeed <= 0f)
+            return false;
+
+        float speed = impactSpeed;
+        impactSpeed = 0f;
+
+        if (speed > lethalSpeed)
+            return true;
+
+        //kinetic energy scales with speed squared, so mass cancels out of the normalization
+        float damage = Mathf.InverseLerp(minDamageSpeed * minDamageSpeed, lethalSpeed * lethalSpeed, speed * speed) * 100f;
+        AddReward(-impactPenalty * damage);
+        return false;
+    }
+
+    /// <summary>
+    /// Tracks continuous contact time. Returns true once the agent has been stuck too long.
+    /// </summary>
+    bool UpdateContactTimer()
+    {
+        if (!InContact)
+        {
+            contactTime = 0f;
+            return false;
+        }
+
+        contactTime += Time.fixedDeltaTime * decisionPeriod;
+        return contactTime > maxContactTime;
+    }
+
+    #endregion
+
+
+
+
+
+
+
+
+
+
+
+    #region Observations
+
+    /// <summary>
+    /// 23 inputs in total. Only IMU-plausible values (plus contact and altitude) are observed, for sim-to-real.
+    /// Ray sensors are added as components in the editor.
+    /// </summary>
     public override void CollectObservations(VectorSensor sensor)
     {
-        //Vector3 normalizedToTarget = new Vector3(Mathf.Clamp(toTarget.x / Dimensions.x, -1f, 1f), Mathf.Clamp(toTarget.y / Dimensions.y, -1f, 1f), Mathf.Clamp(toTarget.z / Dimensions.z, -1f, 1f));
-        //sensor.AddObservation(normalizedToTarget);
-        
-        
+        Vector3 toTarget = target.position - DroneRigidBody.position;
+        float maxDistance = traningArea.AreaSize.magnitude;   
 
-        //Add observations of the distance to target relative to the max possible distance.
-        Vector3 toTarget = target.transform.position - DroneRigidBody.position;//distance to the target TargetRange
-        Vector3 areaSize = new Vector3(200f, 190f, 200f); //this is hardcoded in because i have yet to create the traning enviorment script completly
+        sensor.AddObservation(toTarget.magnitude / maxDistance);   // 1  distance to target
+        sensor.AddObservation(toTarget.normalized);                // 3  direction to target
+        sensor.AddObservation(Vector3.Dot(transform.forward, toTarget.normalized));   // 1  facing the target
 
-        //First we add the distance to the target relative to the max possible distance. This is a single number making a total of 1 input
-        float maxDistance = areaSize.magnitude;
-        sensor.AddObservation(toTarget.magnitude / maxDistance); //+1 input
-        //Debug.Log("Normalized distance: " + (toTarget.magnitude / maxDistance));
-        //Next we add a normalized direction vector 
-        sensor.AddObservation(toTarget.normalized);//+3 inputs
-        //Debug.Log("Direction to target: " + toTarget.normalized);
+        sensor.AddObservation(transform.InverseTransformDirection(DroneRigidBody.velocity) / maxSpeed);   // 3  local velocity
+        sensor.AddObservation(transform.InverseTransformDirection(Vector3.up));                           // 3  attitude
 
-        //Next we add a single number that tells the agent whether it is facing the target or not. This is needed for it to know if it is facing the target or not.
-        sensor.AddObservation(Vector3.Dot(transform.forward, toTarget.normalized));//+1 input
-        //Debug.Log("Whether the drone is facing the target: " + Vector3.Dot(t.forward, toTarget.normalized));
+        sensor.AddObservation(InContact ? 1f : 0f);   // 1  touching something
+        sensor.AddObservation(InContact ? transform.InverseTransformDirection(contactNormalWorld) : Vector3.zero);   // 3  direction away from it
 
-        //Next we add the normalized velocity of the drone relative to its max speed. This is needed for it to know how fast it is moving.
-        //This vector has 3 numbers making a total of 7 inputs
-        sensor.AddObservation(transform.InverseTransformDirection(DroneRigidBody.velocity) / maxSpeed);//+3 inputs
-        //Debug.Log("Normalized velocity: " + (t.InverseTransformDirection(DroneRigidBody.velocity) / maxSpeed));
+        sensor.AddObservation(transform.localPosition.y / traningArea.AreaSize.y);   // 1  altitude
 
+        Vector3 angularVelocity = transform.InverseTransformDirection(DroneRigidBody.angularVelocity);
+        sensor.AddObservation(angularVelocity / DroneRigidBody.maxAngularVelocity);   // 3  rotation rates
 
-        //Next we add the normalized up vector of the drone relative to the world up vector. This is needed for it to know its attitude and orientation in the world.
-        // This vector has 3 numbers making a total of 10 inputs
-        sensor.AddObservation(transform.InverseTransformDirection(Vector3.up)); //+3 inputs
-        //Debug.Log("Normalized up vector: " + t.InverseTransformDirection(Vector3.up));
-
-
-
-
-        //Next we add the normalized angular velocity of the drone relative to its max angular velocity. This is needed for it to know how fast it is rotating.
-        // This vector has 3 numbers making a total of 13 inputs
-        float maxAngularVelocity = DroneRigidBody.maxAngularVelocity;
-        Vector3 normAngularVelocity = DroneRigidBody.transform.InverseTransformDirection(DroneRigidBody.angularVelocity) / maxAngularVelocity;
-        sensor.AddObservation(normAngularVelocity);//+3 inputs
-
-        //we give it, its previous inputs to help it process what it has done and what is likely to happen next because of them
-        // This is 4 inputs in all making a total of 17 inputs
-        sensor.AddObservation(pitchInput); //+4 inputs
+        sensor.AddObservation(pitchInput);      // 4  previous inputs
         sensor.AddObservation(rollInput);
         sensor.AddObservation(yawInput);
         sensor.AddObservation(throttleInput);
-
-
-    //    Debug.Log($"Distance to target: {toTarget.magnitude / maxDistance}" +
-    //$"Normalized: {normalizedToTarget}" +
-    //$"Angular Velocity: {normAngularVelocity}" +
-    //$"Velocity: {DroneRigidBody.velocity / maxSpeed}" +
-    //$"Attitude: {t.InverseTransformDirection(Vector3.up)}");
-        //Child sensors like raycasts are added in unity
     }
 
 
-    /// <summary>
-    /// This is just for keyboard controls.
-    /// </summary>
-    /// <param name="actionsOut"></param>
+    #endregion
+
+
+
+
+
+    #region Heuristic (keyboard)
+    [ContextMenu("Reset Drone Agent")]
+    public void ResetOption() => EndEpisode();
+
     public override void Heuristic(in ActionBuffers actionsOut)
     {
         //create placeholder for moving and turning 
@@ -489,17 +640,8 @@ public class DroneAgent : Agent
         actionsOut.ContinuousActions.Array[2] = pitch;
         actionsOut.ContinuousActions.Array[3] = throttle;
     }
-    private void LateUpdate()
-    {
-        if (DroneRigidBody == null || droneController == null)
-            return;
 
-        droneController.DrawThrustDebug();
-        //draw a line so i can see it observing the target in unity
-        Debug.DrawLine(transform.position, target.transform.position, Color.green);
-    }
     #endregion
-
 }
 
 

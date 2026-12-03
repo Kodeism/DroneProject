@@ -29,10 +29,16 @@ public class DroneController
     [Header("Throttle")]
     [SerializeField] protected ThrottleController throttleController;
 
-
-
     [Tooltip("Maximum targeted rotation rate (rad/s or deg/s depending on your PID tuning).")]
     public float maxRate = 3f;
+
+
+
+
+    [Header("Debug")]
+    [Tooltip("Records PID and motor history curves for the inspector. Leave off for training.")]
+    [SerializeField] protected bool debugRecording = false;
+
 
     /// <summary>
     /// This hands out the inputs to the diffrent PIDs and hands the values to the motors.
@@ -61,7 +67,8 @@ public class DroneController
 
         //We send the inputs and corrections to the throttlecontroller  and get our final throttle
         float totalMaxThrust = 0f;
-        foreach (DroneMotor m in motors) totalMaxThrust += m.maxThrust;
+        foreach (DroneMotor m in motors) 
+            totalMaxThrust += m.maxThrust;
         float throttle = throttleController.Compute(rb, throttleStickInput, totalMaxThrust, Time.fixedDeltaTime);
 
         //get the flightmixer to compute our motor outputs
@@ -73,6 +80,14 @@ public class DroneController
         {
             m.ApplyForce(rb);
         }
+    }
+    void ApplyRecordingFlag()
+    {
+        pitchPID.recordHistory = debugRecording;
+        rollPID.recordHistory = debugRecording;
+        yawPID.recordHistory = debugRecording;
+        throttleController.climbPID.recordHistory = debugRecording;
+        foreach (DroneMotor m in motors) m.recordHistory = debugRecording;
     }
 
     /// <summary>
@@ -98,6 +113,7 @@ public class DroneController
     /// <param name="rb">The rigid body of the agent</param>
     public void ResetController(Rigidbody rb)
     {
+        ApplyRecordingFlag();
         //Resets all the motors and gets the total max thrust for the throttle controll
         float totalMaxThrust = 0f;
         foreach (DroneMotor m in motors)
