@@ -1,0 +1,104 @@
+behaviors:
+  DroneAgent:
+    trainer_type: ppo
+    checkpoint_interval: 2500000
+    keep_checkpoints: 30  
+    hyperparameters:
+      batch_size: 2048
+      buffer_size: 20480
+      learning_rate: 3.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+    network_settings:
+      normalize: true
+      hidden_units: 512
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.995
+        strength: 1.0
+    max_steps: 4.0e7
+    time_horizon: 128
+    summary_freq: 20000
+    #init_path: "E:/Unity/Projects/config/Drone/results/run_09/DroneAgent/Storage/DroneAgent-11499913.pt"
+
+
+
+# I should really be making this curriculum a bit more stepped.... 
+#currently i just have massive difficulty spikes every stage
+#instead i should make it so that each lesson from the diffrent curriculum get introduced in the space betweent he critiria
+#i should make it so when the agent first reaches a smoothed average of 20 it should only add target range 
+# once it reaches 22 smoothed average from there we can add the spawn tilt
+# once it reaches 24 smoothed average we can add the obstacle
+# and once it reaches 27 smoothed average we can add the block path 
+
+# Curriculum Learning 
+environment_parameters:
+  levelsOfDifficulty: 11
+  Difficulty:
+    curriculum:
+      - {name: Level_0_LearnToFly,  value: 0,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 1.8}}
+      - {name: Level_0_LearnToFly,  value: 0.1,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 3.6}}
+      - {name: Level_0_LearnToFly,  value: 0.2,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 5.4}}
+      - {name: Level_0_LearnToFly,  value: 0.3,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 7.2}}
+      - {name: Level_0_LearnToFly,  value: 0.4,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 9.0}}
+      - {name: Level_0_LearnToFly,  value: 0.5,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 10.8}}
+      - {name: Level_0_LearnToFly,  value: 0.6,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 12.6}}
+      - {name: Level_0_LearnToFly,  value: 0.7,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 14.4}}
+      - {name: Level_0_LearnToFly,  value: 0.8,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 16.2}}
+      - {name: Level_0_LearnToFly,  value: 0.9,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 18.0}}
+      - {name: Level_1_LearnToNavigate,  value: 1,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 1}}
+  
+
+  LevelThresholds:
+    curriculum:
+      - {name: Level_0_LearnToFly,  value: 0,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 2}}
+      - {name: Level_0_LearnToFly,  value: 0.1,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 4}}
+      - {name: Level_0_LearnToFly,  value: 0.2,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 6}}
+      - {name: Level_0_LearnToFly,  value: 0.3,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 8}}
+      - {name: Level_0_LearnToFly,  value: 0.4,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 10}}
+      - {name: Level_0_LearnToFly,  value: 0.5,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 12}}
+      - {name: Level_0_LearnToFly,  value: 0.6,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 14}}
+      - {name: Level_0_LearnToFly,  value: 0.7,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 16}}
+      - {name: Level_0_LearnToFly,  value: 0.8,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 18}}
+      - {name: Level_0_LearnToFly,  value: 0.9,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 111111}}
+      - {name: Level_1_LearnToNavigate,  value: 1,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 1}}
+
+  LevelMinimumLength:
+    curriculum:
+      - {name: Level_0_LearnToFly,  value: 0,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 2}}
+      - {name: Level_0_LearnToFly,  value: 0.1,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 4}}
+      - {name: Level_0_LearnToFly,  value: 0.2,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 6}}
+      - {name: Level_0_LearnToFly,  value: 0.3,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 8}}
+      - {name: Level_0_LearnToFly,  value: 0.4,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 10}}
+      - {name: Level_0_LearnToFly,  value: 0.5,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 12}}
+      - {name: Level_0_LearnToFly,  value: 0.6,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 14}}
+      - {name: Level_0_LearnToFly,  value: 0.7,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 16}}
+      - {name: Level_0_LearnToFly,  value: 0.8,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 18}}
+      - {name: Level_0_LearnToFly,  value: 0.9,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 111111}}
+      - {name: Level_1_LearnToNavigate,  value: 1,  completion_criteria: {measure: reward, behavior: DroneAgent, signal_smoothing: true, min_lesson_length: 300,  threshold: 1}}
+
+#i need to find a good spot in the flying traning for the drone to jump off at to obstacle traning... need to run another traning run where i truly set the progress reward to 0.
+
+
+#couldnt i make this even more easy to manage? instead of having to enter the amount of levels here we just set a level 0, a value of 0, and a threshold. 
+#then we make another curriculum called threshold that has the threshold for each level. so threshold level 0 would be 18.
+#then in the envoirment controller i just read that and tell the lesson planner that at level 0 the spawn tilt needs x amount of levels, start from 2 as a threshold and go to 18
+# something like: new lessonPlanner(difficultyCurve, numberOfLessons, startThresh, stopThresh)
+# no... the entire issue is that i can't really cheaply track the reward over episodes... each episode i would have to check the drones end reward and move to the next threshold if it does... that plausible i guess... 
+#but that might mess up traning tho if a lucky streak hits
+#... hmmm... perhaps i can like attach it to a running average of the current value... plausible.... 
+#hmmm.... we could simply devide the current running average by the full threshold clamp it and add it to the current difficulty level before giving that value to the curve to get a value...
+#that way it could perhaps smoothly increase the difficulty  with time... then all we would have to tune is the speed of the running average to control the rate at which new lessons are introduced...
+# something like: new lessonPlanner(difficultyCurve, lessonRate, startThresh, stopThresh)
+#hmmm... what if i simply tied it to the smothed signal that the yaml bases its thresholds on? If i compute a smoothed value from all the agents in unity every 300 episodes 
+#then i could 
+#could i create an algorithm to find the best value for this? it would have to weigh the rate of learning against the reward stability i guess....
+
+
+
+ 
+
+
