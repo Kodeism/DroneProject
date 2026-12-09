@@ -48,56 +48,16 @@ public class EnviormentController : MonoBehaviour
 
     public void UpdateDifficultyLevel()
     {
-        currentDifficulty = Academy.Instance.EnvironmentParameters.GetWithDefault("Difficulty", 0f);
+        currentDifficulty = manuallySetDifficultyLevel switch
+        {
+            DifficultyLevel.easy => 0.0f,
+            DifficultyLevel.neutral => 0.25f,
+            DifficultyLevel.medium => 0.5f,
+            DifficultyLevel.hard => 0.75f,
+            DifficultyLevel.veryHard => 1.0f,
+            _ => Academy.Instance.EnvironmentParameters.GetWithDefault("Difficulty", 0f)
+        };
         UpdateParams(currentDifficulty);
-        if (manuallySetDifficultyLevel == DifficultyLevel.easy)
-        {
-            targetRange.currentValue = 20f;
-            randomness.currentValue = 0.4f;
-            spawnTilt.currentValue = 35f;
-            numberOfObstacles.currentValue = 0;
-            obstacleRotation.currentValue = 0;
-            obstacleHight.currentValue = 12;
-            obstacleWidth.currentValue = 3;
-        }
-        if (manuallySetDifficultyLevel == DifficultyLevel.neutral)
-        {
-            targetRange.currentValue = 30f;
-            randomness.currentValue = 1.0f;
-            spawnTilt.currentValue = 60f;
-            numberOfObstacles.currentValue = 1;
-            obstacleRotation.currentValue = 30f;
-            obstacleHight.currentValue = 24;
-            obstacleWidth.currentValue = 6;
-        }
-        if (manuallySetDifficultyLevel == DifficultyLevel.medium)
-        {
-            targetRange.currentValue = 30f;
-            randomness.currentValue = 1.0f;
-            spawnTilt.currentValue = 60f;
-            numberOfObstacles.currentValue = 2;
-            obstacleRotation.currentValue = 60f;
-            obstacleHight.currentValue = 36;
-            obstacleWidth.currentValue = 9;
-        }
-         if (manuallySetDifficultyLevel == DifficultyLevel.hard)
-        {
-            targetRange.currentValue = 30f;
-            randomness.currentValue = 1.0f;
-            spawnTilt.currentValue = 60f;
-            numberOfObstacles.currentValue = 4;
-            obstacleRotation.currentValue = 90f;
-        }
-        if (manuallySetDifficultyLevel == DifficultyLevel.veryHard)
-        {
-            targetRange.currentValue = 30f;
-            randomness.currentValue = 1.0f;
-            spawnTilt.currentValue = 60f;
-            numberOfObstacles.currentValue = 16;
-            obstacleRotation.currentValue = 90f;
-            obstacleHight.currentValue = 72;
-            obstacleWidth.currentValue = 18;
-        }
     }
     private void UpdateParams(float difficulty)
     {
@@ -124,28 +84,43 @@ public class EnviormentController : MonoBehaviour
     }
     private void InitializeParams()
     {
+        //level 0
         spawnTilt =
-            new ParamDifficultyCurve(new Lesson(0, 0), new Lesson(1, 60), levelsOfDifficulty, 1f);
+            new ParamDifficultyCurve(new Lesson(0, 0), new Lesson(0.5f, 60), levelsOfDifficulty, 1f);
         targetRange =
-            new ParamDifficultyCurve(new Lesson(0, 4), new Lesson(1, 90), levelsOfDifficulty, 1f);
-        spinPenalty =
-            new ParamDifficultyCurve(new Lesson(1, 1), new Lesson(6, 1), levelsOfDifficulty, 1f);
-        actionChangePenalty =
-            new ParamDifficultyCurve(new Lesson(1, 1), new Lesson(6, 1), levelsOfDifficulty, 1f);
+            new ParamDifficultyCurve(new Lesson(0, 4), new Lesson(0.5f, 90), levelsOfDifficulty, 1f);
         progressWeight =
-            new ParamDifficultyCurve(new Lesson(0, 1), new Lesson(1, 0), levelsOfDifficulty, 1f);
+            new ParamDifficultyCurve(new Lesson(0, 1), new Lesson(0.5f, 0), levelsOfDifficulty, 1f);
         impactPenalty =
-            new ParamDifficultyCurve(new Lesson(0.001f, 1), new Lesson(0.01f, levelsOfDifficulty-1), levelsOfDifficulty, 1f);
+            new ParamDifficultyCurve(new Lesson(0, 0.001f), new Lesson(levelsOfDifficulty - 1, 0.01f), levelsOfDifficulty, 1f);
 
-
-        numberOfObstacles =
-            new ParamDifficultyCurve(new Lesson(0, 0), new Lesson(1, 0), levelsOfDifficulty, 1f, true);
+        //level 1
         numberOfWalls =
-            new ParamDifficultyCurve(new Lesson(16, 0), new Lesson(26, 3), levelsOfDifficulty, 1f, true);
+            new ParamDifficultyCurve(new Lesson(0.1f, 0), new Lesson(1, 5), levelsOfDifficulty, 1f, true);
+        maxWallSize =
+            new ParamDifficultyCurve(new Lesson(0.1f, 8), new Lesson(1, 30), levelsOfDifficulty, 1f);
+        maxThickness =
+            new ParamDifficultyCurve(new Lesson(0.1f, 2), new Lesson(1, 10), levelsOfDifficulty, 1f);
+        clearRangeObstacles =
+            new ParamDifficultyCurve(new Lesson(0.1f, 50), new Lesson(1, 20), levelsOfDifficulty, 1f);
+
+        //level 2
         numberOfPillars =
-            new ParamDifficultyCurve(new Lesson(11, 0), new Lesson(26, 8), levelsOfDifficulty, 1f, true);
+            new ParamDifficultyCurve(new Lesson(0.1f, 0), new Lesson(1, 8), levelsOfDifficulty, 1f, true);
+        maxPillarSize =
+            new ParamDifficultyCurve(new Lesson(0.1f, 10), new Lesson(1, 50), levelsOfDifficulty, 1f);
+
+        //level 3
         numberOfHoledWalls =
-            new ParamDifficultyCurve(new Lesson(20, 0), new Lesson(26, 3), levelsOfDifficulty, 1f, true);
+            new ParamDifficultyCurve(new Lesson(0.1f, 0), new Lesson(1, 3), levelsOfDifficulty, 1f, true);
+
+
+
+
+
+
+
+
 
 
         //obstacleRotation = 
@@ -154,16 +129,18 @@ public class EnviormentController : MonoBehaviour
         //    new ParamDifficultyCurve(new Lesson(1, 1), new Lesson(6, 1), levelsOfDifficulty, 1f);
         //obstacleWidth = 
         //    new ParamDifficultyCurve(new Lesson(1, 1), new Lesson(6, 1), levelsOfDifficulty, 1f);
-        maxPillarSize =
-            new ParamDifficultyCurve(new Lesson(12, 10), new Lesson(22, 50), levelsOfDifficulty, 1f);
-        maxWallSize =
-            new ParamDifficultyCurve(new Lesson(17, 8), new Lesson(26, 30), levelsOfDifficulty, 1f);
-        maxThickness =
-            new ParamDifficultyCurve(new Lesson(17, 2), new Lesson(26, 10), levelsOfDifficulty, 1f);
 
 
-        clearRangeObstacles =
-            new ParamDifficultyCurve(new Lesson(13, 12), new Lesson(26, 3), levelsOfDifficulty, 1f);
+
+
+
+        //spinPenalty =
+        //    new ParamDifficultyCurve(new Lesson(0, 0), new Lesson(0, 0), levelsOfDifficulty, 1f);
+        //actionChangePenalty =
+        //    new ParamDifficultyCurve(new Lesson(1, 1), new Lesson(6, 1), levelsOfDifficulty, 1f);
+        numberOfObstacles =
+            new ParamDifficultyCurve(new Lesson(0, 0), new Lesson(1, 0), levelsOfDifficulty, 1f, true);
+
 
 
         //the obstacle spawner doesnt despawn before spawning so it checks for space on the current obstacles

@@ -171,13 +171,14 @@ public class PIDController
         //wildly overshooting targets and even flipping the drone in some cases.
 
 
+        float i = iGain * debug.integral;
         //then we compute the actual output store and clamp it as it returns.
-        float output = p + iGain * debug.integral + d + ff;
+        float output = p + i + d + ff;
         debug.correctedValue = output;
         if (recordHistory)
         {
             t += deltaTime;
-            History.AddHistory(p, iGain * debug.integral, d, error, output, t);
+            History.AddHistory(p, i, d, error, output, t);
         }
 
         return Mathf.Clamp(output, outputMin, outputMax);

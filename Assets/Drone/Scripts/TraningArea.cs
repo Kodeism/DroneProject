@@ -78,12 +78,19 @@ public class TraningArea : MonoBehaviour
     }
     public void ResetArea(Vector3 dronePos,Transform target)
     {
-        tSpawner.PlaceTarget(dronePos,this, enviormentController.targetRange.currentValue, target); // adjust to your TargetSpawner signature
-        oSpawner.Randomize(this, enviormentController);
+        do
+        {
+            tSpawner.PlaceTarget(dronePos, this, enviormentController.targetRange.currentValue, target);
+            oSpawner.Randomize(this, enviormentController);
+        } while (TargetIsBlocked(target));
     }
 
     public void PlaceTarget(Vector3 dronePos, Transform target, Vector3 velocity)
     {
         tSpawner.PlaceTarget(dronePos,this, enviormentController.targetRange.currentValue, target);
+    }
+    public bool TargetIsBlocked(Transform target)
+    {
+        return IsBlocked(target.localPosition, target.localScale, target.localRotation, LayerMask.GetMask("Obstacle"));
     }
 }

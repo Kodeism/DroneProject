@@ -51,7 +51,9 @@ public class ParamDifficultyCurve
         var c = new AnimationCurve();
         for (int i = 0; i <= samples; i++)
         {
-            float x = Mathf.Lerp(start.difficulty, end.difficulty, i / (float)samples);
+            //basically just how far we are from the start to the end of the curve, 0 = start, 1 = end
+            float t = i / (float)samples;
+            float x = start.difficulty + t * (end.difficulty - start.difficulty);
             c.AddKey(x, f(x));
         }
         for (int i = 0; i < c.length; i++) c.SmoothTangents(i, 0f);

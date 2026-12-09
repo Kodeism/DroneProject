@@ -1,0 +1,206 @@
+{
+    "levelsOfDifficulty": {
+        "lesson_num": 0
+    },
+    "Difficulty": {
+        "lesson_num": 9
+    },
+    "DroneAgent": {
+        "checkpoints": [
+            {
+                "steps": 2499934,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-2499934.onnx",
+                "reward": -25.72861223017916,
+                "creation_time": 1796091961.1052046,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-2499934.pt"
+                ]
+            },
+            {
+                "steps": 2622522,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-2622522.onnx",
+                "reward": -26.135129081931982,
+                "creation_time": 1796092224.9508445,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-2622522.pt"
+                ]
+            },
+            {
+                "steps": 4999895,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-4999895.onnx",
+                "reward": 6.7509719195853295,
+                "creation_time": 1796123834.4051478,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-4999895.pt"
+                ]
+            },
+            {
+                "steps": 7499918,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-7499918.onnx",
+                "reward": 9.909811547666322,
+                "creation_time": 1796128555.4744592,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-7499918.pt"
+                ]
+            },
+            {
+                "steps": 9999994,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-9999994.onnx",
+                "reward": 10.601946948096156,
+                "creation_time": 1796133372.0916417,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-9999994.pt"
+                ]
+            },
+            {
+                "steps": 12499905,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-12499905.onnx",
+                "reward": 12.168397386558354,
+                "creation_time": 1796138435.3338642,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-12499905.pt"
+                ]
+            },
+            {
+                "steps": 14999991,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-14999991.onnx",
+                "reward": 15.178875863552094,
+                "creation_time": 1796143366.8966568,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-14999991.pt"
+                ]
+            },
+            {
+                "steps": 17499993,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-17499993.onnx",
+                "reward": 15.317861710408968,
+                "creation_time": 1796148337.2812555,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-17499993.pt"
+                ]
+            },
+            {
+                "steps": 19399838,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-19399838.onnx",
+                "reward": 17.197050757351377,
+                "creation_time": 1796152127.659609,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-19399838.pt"
+                ]
+            },
+            {
+                "steps": 19999891,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-19999891.onnx",
+                "reward": 16.375810558145698,
+                "creation_time": 1796160194.7200997,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-19999891.pt"
+                ]
+            },
+            {
+                "steps": 22499969,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-22499969.onnx",
+                "reward": 16.504358399998058,
+                "creation_time": 1796165326.8367622,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-22499969.pt"
+                ]
+            },
+            {
+                "steps": 24999905,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-24999905.onnx",
+                "reward": 18.198007822036743,
+                "creation_time": 1796170215.403456,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-24999905.pt"
+                ]
+            },
+            {
+                "steps": 27499980,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-27499980.onnx",
+                "reward": 20.525183552787418,
+                "creation_time": 1796175316.4542513,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-27499980.pt"
+                ]
+            },
+            {
+                "steps": 28903679,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-28903679.onnx",
+                "reward": null,
+                "creation_time": 1796178242.30796,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-28903679.pt"
+                ]
+            },
+            {
+                "steps": 29999974,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-29999974.onnx",
+                "reward": 21.01814837076447,
+                "creation_time": 1796207615.2298257,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-29999974.pt"
+                ]
+            },
+            {
+                "steps": 32499873,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-32499873.onnx",
+                "reward": 16.309730768203735,
+                "creation_time": 1796212399.5362544,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-32499873.pt"
+                ]
+            },
+            {
+                "steps": 34999969,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-34999969.onnx",
+                "reward": 23.249148628928445,
+                "creation_time": 1796217109.5827646,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-34999969.pt"
+                ]
+            },
+            {
+                "steps": 37499951,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-37499951.onnx",
+                "reward": 20.99487805366516,
+                "creation_time": 1796222229.3775797,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-37499951.pt"
+                ]
+            },
+            {
+                "steps": 39999964,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-39999964.onnx",
+                "reward": 23.883598566055298,
+                "creation_time": 1796227220.3025956,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-39999964.pt"
+                ]
+            },
+            {
+                "steps": 40000092,
+                "file_path": "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-40000092.onnx",
+                "reward": 23.883598566055298,
+                "creation_time": 1796227220.584178,
+                "auxillary_file_paths": [
+                    "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-40000092.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 40000092,
+            "file_path": "results\\run_13_test3_level1\\DroneAgent.onnx",
+            "reward": 23.883598566055298,
+            "creation_time": 1796227220.584178,
+            "auxillary_file_paths": [
+                "results\\run_13_test3_level1\\DroneAgent\\DroneAgent-40000092.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.1.0",
+        "torch_version": "2.2.2+cu121"
+    }
+}

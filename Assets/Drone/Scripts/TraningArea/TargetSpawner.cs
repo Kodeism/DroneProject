@@ -8,6 +8,8 @@ public class TargetSpawner : MonoBehaviour
 {
     public float clearRadius = 1f;
     [SerializeField] public LayerMask layerMask;
+    public bool UseLocalTargetRange = false;
+    public float TargetRange = 10f;
     public bool showChecks = false;
     /// <summary>
     /// Tries to place the target and blockers near the agent.
@@ -17,6 +19,8 @@ public class TargetSpawner : MonoBehaviour
         //Debug.Log("target being placed " + GetCumulativeReward() + "(time scale: " + Time.timeScale + ")");
         //tries to place the target 
         const int maxAttempts = 100;
+        if(UseLocalTargetRange)
+            targetRange = TargetRange;
         Vector3 a = traningArea.AreaSize / 2;
         for (int i = 0; i < maxAttempts; i++)
         {

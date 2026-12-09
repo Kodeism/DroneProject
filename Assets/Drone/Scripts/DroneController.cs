@@ -81,22 +81,27 @@ public class DroneController
             m.ApplyForce(rb);
         }
     }
+
+    /// <summary>
+    /// sets the record history flag for all the subcomponents of the drone controller
+    /// </summary>
     void ApplyRecordingFlag()
     {
         pitchPID.recordHistory = debugRecording;
         rollPID.recordHistory = debugRecording;
         yawPID.recordHistory = debugRecording;
         throttleController.climbPID.recordHistory = debugRecording;
-        foreach (DroneMotor m in motors) m.recordHistory = debugRecording;
+        foreach (DroneMotor m in motors) 
+            m.recordHistory = debugRecording;
     }
 
     /// <summary>
     /// This to randomize the motors for domain randomization
     /// </summary>
-    /// <param name="expoMin">Smallest value the exponent can take</param>
-    /// <param name="expoMax">Largest value the exponent can take</param>
-    /// <param name="tauMin">Smallest value the tau (the time constant) can take</param>
-    /// <param name="tauMax">Largest value the tau (the time constant) can take</param>
+    /// <param name="expoMin">Smallest value the exponent can take, typically between 0 and 1</param>
+    /// <param name="expoMax">Largest value the exponent can take, typically between 0 and 1</param>
+    /// <param name="tauMin">Smallest value the tau (the time constant (time needed for 63% to be passed in the gap between current value and target)) can take (typically between 0.005 and 0.2 depending on drone size)</param>
+    /// <param name="tauMax">Largest value the tau (the time constant (time needed for 63% to be passed in the gap between current value and target)) can take (typically between 0.005 and 0.2 depending on drone size)</param>
     public void RandomizeMotors(float expoMin, float expoMax, float tauMin, float tauMax)
     {
         //Just goes through each motor and assigns them a random value between max in min

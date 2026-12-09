@@ -11,10 +11,10 @@ public class TraningGrid : MonoBehaviour
 #if UNITY_EDITOR
     private void OnValidate()
     {
-        // Can't destroy/instantiate directly inside OnValidate, so defer it
+        //can't destroy/instantiate directly inside OnValidate, so defer it
         UnityEditor.EditorApplication.delayCall += () =>
         {
-            if (this == null) return; // object may have been deleted meanwhile
+            if (this == null) return; //object may have been deleted meanwhile
             GenerateGrid();
         };
     }
@@ -29,7 +29,7 @@ public class TraningGrid : MonoBehaviour
         float spacingY = areaPrefab.Dimensions.y + spacing;
         float spacingZ = areaPrefab.Dimensions.z + spacing;
 
-        // Destroy all existing children
+        //destroy all existing children
         for (int i = transform.childCount - 1; i >= 0; i--)
         {
             GameObject child = transform.GetChild(i).gameObject;
@@ -54,7 +54,7 @@ public class TraningGrid : MonoBehaviour
 #if UNITY_EDITOR
                     if (!Application.isPlaying)
                     {
-                        // Keeps prefab link intact when instantiating in edit mode
+                        //keeps prefab link intact when instantiating in edit mode
                         newArea = (TraningArea)UnityEditor.PrefabUtility.InstantiatePrefab(areaPrefab, transform);
                         newArea.transform.position = transform.position + spawnPosition;
                     }
